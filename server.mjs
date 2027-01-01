@@ -6,7 +6,7 @@ import { fal } from "@fal-ai/client";
 
 dotenv.config();
 fal.config({
-  credentials: process.env.FAL_KEY
+  credentials: process.env.FAL_KEY?.trim().replace(/\s+/g, "")
 });
 const app = express();
 app.use(express.json({ limit: "2mb" }));
