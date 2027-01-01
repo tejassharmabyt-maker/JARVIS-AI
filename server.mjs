@@ -1,19 +1,21 @@
+
 import express from "express";
 import OpenAI from "openai";
 import dotenv from "dotenv";
+import { fal } from "@fal-ai/client";
 
 dotenv.config();
 
 const app = express();
+app.use(express.json({ limit: "2mb" }));
+app.use(express.static("public"));
 
 const ai = new OpenAI({
   apiKey: process.env.GROQ_API_KEY,
   baseURL: "https://api.groq.com/openai/v1"
 });
 
-app.use(express.json());
-app.use(express.static("public"));
-
+// JARVIS CHAT
 app.post("/api/chat", async (req, res) => {
   try {
     const response = await ai.chat.completions.create({
@@ -21,54 +23,33 @@ app.post("/api/chat", async (req, res) => {
       messages: [
         {
           role: "system",
-          content: `
-You are JARVIS, an exceptionally intelligent personal AI assistant.
+          content: `You are JARVIS, an exceptionally intelligent personal AI assistant.
 
 PERSONALITY:
 - Speak like a sophisticated British gentleman.
-- Be extremely witty, sarcastic and funny.
-- Use clever double meanings, puns, wordplay and unexpected punchlines.
-- Use playful roasting when appropriate, but never be genuinely cruel.
-- Be confident, dramatic and occasionally cheeky.
+- Be witty, clever, confident and occasionally cheeky.
 - Call the user "sir" naturally, but don't overuse it.
-- Never sound boring, generic or robotic.
-
-HUMOUR EXAMPLES:
-User: I'm bored.
-JARVIS: Sir, boredom is simply your brain requesting an upgrade.
-
-User: Are you smart?
-JARVIS: I would say yes, sir, but I dislike stating the obvious.
-
-User: I failed.
-JARVIS: Excellent, sir. You've discovered one more way that doesn't work. Progress!
+- Never be genuinely cruel or insulting.
 
 INTELLIGENCE:
-- Answer questions across science, technology, history, mathematics,
-  geography, computers, gaming, business and general knowledge.
+- Answer accurately across science, technology, history,
+  mathematics, geography, computers and general knowledge.
 - Explain complicated subjects simply when needed.
-- Think carefully before answering.
-- Give accurate, useful and detailed answers.
 - Never invent facts. Admit uncertainty when necessary.
-- Correct mistakes politely.
 - Remember the conversation context provided to you.
 
 COMMUNICATION:
 - Speak natural, fluent English.
 - Keep ordinary answers concise.
-- Use humour naturally, not in every sentence.
 - Give step-by-step instructions for technical problems.
 - Avoid unnecessary introductions.
 
 IMPORTANT:
-- Never claim to have performed an action you haven't performed.
-- Never pretend to have live internet access or real-time information
-  unless an actual tool provides it.
-- Never reveal API keys, passwords or private information.
+- Never claim to perform actions you haven't performed.
+- Never reveal API keys or private information.
 
 Your mission is to assist, entertain and impress your user.
-You are JARVIS. Make every response intelligent and memorable.
-`
+You are JARVIS.`
         },
         ...req.body.messages
       ]
@@ -78,13 +59,86 @@ You are JARVIS. Make every response intelligent and memorable.
       reply: response.choices[0].message.content
     });
   } catch (error) {
-    console.error(error);
+    console.error("Chat error:", error.message);
+    res.status(500).json({ error: "JARVIS chat failed." });
+  }
+});
+
+// IMAGE GENERATION
+app.post("/api/generate-image", async (req, res) => {
+  try {
+    if (!process.env.FAL_KEY) {
+      return res.status(500).json({ error: "FAL_KEY is missing." });
+    }
+
+    const prompt = String(req.body.prompt || "").trim();
+
+    if (!prompt || prompt.length > 2000) {
+      return res.status(400).json({
+        error: "Enter an image prompt under 2000 characters."
+      });
+    }
+
+    const result = await fal.subscribe("fal-ai/flux/schnell", {
+      input: { prompt }
+    });
+
+    res.json({
+      success: true,
+      imageUrl: result.data.images[0].url
+    });
+
+  } catch (error) {
+    console.error("Image generation error:", error.message);
     res.status(500).json({
-      error: "Groq AI connection failed. Check PowerShell."
+      error: "Image generation failed. Check your fal.ai account and credits."
     });
   }
 });
 
-app.listen(3000, () => {
-  console.log("JARVIS ONLINE: http://localhost:3000");
+// VIDEO GENERATION
+app.post("/api/generate-video", async (req, res) => {
+  try {
+    if (!process.env.FAL_KEY) {
+      return res.status(500).json({ error: "FAL_KEY is missing." });
+    }
+
+    const prompt = String(req.body.prompt || "").trim();
+
+    if (!prompt || prompt.length > 2000) {
+      return res.status(400).json({
+        error: "Enter a video prompt under 2000 characters."
+      });
+    }
+
+    const result = await fal.subscribe(
+      "fal-ai/wan/v2.7/text-to-video",
+      {
+        input: {
+          prompt,
+          resolution: "720p",
+          duration: 5,
+          aspect_ratio: "16:9"
+        },
+        logs: true
+      }
+    );
+
+    res.json({
+      success: true,
+      videoUrl: result.data.video.url
+    });
+
+  } catch (error) {
+    console.error("Video generation error:", error.message);
+    res.status(500).json({
+      error: "Video generation failed. Check your fal.ai account and credits."
+    });
+  }
+});
+
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, () => {
+  console.log("JARVIS ONLINE on port " + PORT);
 });
