@@ -58,25 +58,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .content-panel ul{margin-left:20px;margin-bottom:16px}
 .locked{color:#f87171!important;font-size:18px;margin-top:30px}
 .locked-note{color:#a1a1aa!important;margin-top:10px}
-
-/* GENERATED FILES AND MEDIA GENERATOR */
-.generator-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
-.generator-row button{background:#211333;border:1px solid #7042a2;color:#e9d5ff;border-radius:9px;padding:9px 12px}
-.generator-row button.active{background:#6d28d9}
-#generateBtn{background:#7c3aed;border:0;color:white;border-radius:9px;padding:9px 14px}
-#mediaPrompt{width:100%;margin-top:9px;background:#12081f;border:1px solid #4c1d95;border-radius:10px;padding:11px;color:white;resize:vertical}
-.chat-tools{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:8px;position:relative}
-#filesBtn{background:#171024;border:1px solid #7042a2;color:#e9d5ff;border-radius:10px;padding:9px 13px}
-#filesPanel{display:none;position:absolute;right:0;bottom:48px;width:min(340px,calc(100vw - 32px));max-height:360px;overflow:auto;background:#10091c;border:1px solid #7042a2;border-radius:14px;padding:14px;z-index:20;box-shadow:0 12px 35px #0009}
-#filesPanel.open{display:block}
-.files-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;color:#e9d5ff}
-#filesList{display:flex;flex-direction:column;gap:9px}
-.file-entry{display:flex;align-items:center;gap:10px;padding:10px;background:#1b1030;border:1px solid #42216a;border-radius:10px;font-size:12px}
-.file-entry .file-info{flex:1;min-width:0;overflow-wrap:anywhere;color:#ddd}
-.file-entry a{color:#c084fc;font-weight:700;text-decoration:none;white-space:nowrap}
-.file-empty{font-size:12px;color:#a1a1aa;padding:12px 2px}
-.media-result{max-width:100%;display:block;border-radius:12px;margin-top:9px;border:1px solid #42216a}
-.media-result video{width:100%}
 @media(max-width:900px){.sidebar{width:175px}.right{width:205px;padding:14px 10px}.main{padding:16px}}
 @media(max-width:680px){body{overflow:auto;display:block}.sidebar{width:100%;padding:12px;display:block}.logo{display:none}.nav-item{display:inline-block;margin:3px;padding:9px 12px}.tagline{display:none}.main{min-height:580px;padding:14px}.right{width:100%;border-left:0;border-top:1px solid #211333;display:grid;grid-template-columns:1fr 1fr;padding:12px}.content-panel:not(#home){min-height:450px}.visualizer{width:115px;height:115px}}
 @media(max-width:420px){.right{grid-template-columns:1fr}.input-row{gap:6px}#micBtn,#sendBtn{padding:0 12px}}
@@ -119,31 +100,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <button id="sendBtn" type="button">Send</button>
     </div>
     <p class="hint">Voice input converts your speech into text before sending it.</p>
-
-    <div class="generator-row">
-      <button type="button" id="imageModeBtn" class="active">Generate Image</button>
-      <button type="button" id="videoModeBtn">Generate Video</button>
-    </div>
-
-    <textarea id="mediaPrompt" rows="2" placeholder="Describe the image you want JARVIS to create..."></textarea>
-
-    <div class="generator-row">
-      <button type="button" id="generateBtn">Generate</button>
-      <span class="hint" id="generationStatus" aria-live="polite"></span>
-    </div>
-
-    <div class="chat-tools">
-      <button type="button" id="filesBtn" aria-expanded="false">▣ Generated Files (<span id="fileCount">0</span>)</button>
-      <div id="filesPanel" aria-label="Generated files">
-        <div class="files-heading">
-          <strong>Generated Files</strong>
-          <button type="button" id="closeFilesBtn" aria-label="Close generated files">✕</button>
-        </div>
-        <div id="filesList">
-          <div class="file-empty">Your generated images and videos will appear here.</div>
-        </div>
-      </div>
-    </div>
   </section>
 
   <section id="system" class="content-panel">
@@ -233,11 +189,12 @@ if("speechSynthesis" in window){
   speechSynthesis.addEventListener("voiceschanged",loadVoices);
 }
 function speak(text){
+  if(!("speechSynthesis" in window))return;
   speechSynthesis.cancel();
-  const voices=speechSynthesis.getVoices();
-  const voice=voices.find(v=>v.name==="Google UK English Male");
+  const availableVoices=speechSynthesis.getVoices();
+  const voice=availableVoices.find(v=>v.name==="Google UK English Male");
   const utterance=new SpeechSynthesisUtterance(text);
-  utterance.voice=voice||voices.find(v=>v.name==="Microsoft David");
+  utterance.voice=voice||availableVoices.find(v=>v.name==="Microsoft David");
   utterance.rate=0.95;
   utterance.pitch=0.9;
   utterance.volume=1;
@@ -350,153 +307,6 @@ if(SpeechRecognition){
   document.getElementById("voiceInput").className="bad";
   micBtn.disabled=true;
 }
-
-// IMAGE AND VIDEO GENERATION
-let generationMode="image";
-const imageModeBtn=document.getElementById("imageModeBtn");
-const videoModeBtn=document.getElementById("videoModeBtn");
-const mediaPrompt=document.getElementById("mediaPrompt");
-const generateBtn=document.getElementById("generateBtn");
-const generationStatus=document.getElementById("generationStatus");
-
-const filesBtn=document.getElementById("filesBtn");
-const filesPanel=document.getElementById("filesPanel");
-const filesList=document.getElementById("filesList");
-const fileCount=document.getElementById("fileCount");
-const generatedFiles=[];
-
-function setGenerationMode(mode){
-  generationMode=mode;
-  imageModeBtn.classList.toggle("active",mode==="image");
-  videoModeBtn.classList.toggle("active",mode==="video");
-  mediaPrompt.placeholder=mode==="image"
-    ?"Describe the image you want JARVIS to create..."
-    :"Describe the video you want JARVIS to create...";
-}
-imageModeBtn.addEventListener("click",()=>setGenerationMode("image"));
-videoModeBtn.addEventListener("click",()=>setGenerationMode("video"));
-
-function addGeneratedFile(file){
-  generatedFiles.unshift(file);
-  fileCount.textContent=String(generatedFiles.length);
-  renderGeneratedFiles();
-}
-
-function renderGeneratedFiles(){
-  filesList.replaceChildren();
-  if(!generatedFiles.length){
-    const empty=document.createElement("div");
-    empty.className="file-empty";
-    empty.textContent="Your generated images and videos will appear here.";
-    filesList.appendChild(empty);
-    return;
-  }
-
-  generatedFiles.forEach(file=>{
-    const row=document.createElement("div");
-    row.className="file-entry";
-    const info=document.createElement("div");
-    info.className="file-info";
-    info.textContent=(file.type==="video"?"🎬 ":"🖼️ ")+file.name;
-    const link=document.createElement("a");
-    link.href=file.url;
-    link.target="_blank";
-    link.rel="noopener noreferrer";
-    link.download=file.name;
-    link.textContent="Download";
-    row.append(info,link);
-    filesList.appendChild(row);
-  });
-}
-
-filesBtn.addEventListener("click",()=>{
-  const open=filesPanel.classList.toggle("open");
-  filesBtn.setAttribute("aria-expanded",String(open));
-});
-
-document.getElementById("closeFilesBtn").addEventListener("click",()=>{
-  filesPanel.classList.remove("open");
-  filesBtn.setAttribute("aria-expanded","false");
-});
-
-function showGeneratedMedia(type,url,prompt){
-  const wrapper=document.createElement("div");
-  wrapper.className="message jarvis";
-  const label=document.createElement("strong");
-  label.textContent=type==="video"?"JARVIS: Video generated":"JARVIS: Image generated";
-  wrapper.appendChild(label);
-  wrapper.appendChild(document.createElement("br"));
-
-  if(type==="video"){
-    const video=document.createElement("video");
-    video.src=url;
-    video.controls=true;
-    video.className="media-result";
-    video.preload="metadata";
-    wrapper.appendChild(video);
-  }else{
-    const img=document.createElement("img");
-    img.src=url;
-    img.alt=prompt;
-    img.className="media-result";
-    wrapper.appendChild(img);
-  }
-
-  const download=document.createElement("a");
-  download.href=url;
-  download.target="_blank";
-  download.rel="noopener noreferrer";
-  download.textContent="Open / download generated "+type;
-  download.style.cssText="display:inline-block;margin-top:9px;color:#c084fc";
-  wrapper.appendChild(document.createElement("br"));
-  wrapper.appendChild(download);
-  chat.appendChild(wrapper);
-  chat.scrollTop=chat.scrollHeight;
-}
-
-generateBtn.addEventListener("click",async()=>{
-  const prompt=mediaPrompt.value.trim();
-  if(!prompt){
-    generationStatus.textContent="Please describe what to generate.";
-    return;
-  }
-
-  const type=generationMode;
-  const endpoint=type==="image"?"/api/generate-image":"/api/generate-video";
-  generateBtn.disabled=true;
-  generateBtn.textContent="Generating...";
-  generationStatus.textContent=type==="video"
-    ?"Creating video. This may take a few minutes..."
-    :"Creating image...";
-
-  try{
-    const response=await fetch(endpoint,{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({prompt})
-    });
-    const data=await response.json();
-    if(!response.ok)throw new Error(data.error||"Generation failed.");
-
-    const url=type==="image"?data.imageUrl:data.videoUrl;
-    if(!url)throw new Error("The generation service returned no file URL.");
-
-    const fileName=(type==="image"?"JARVIS-Image-":"JARVIS-Video-")
-      +new Date().toISOString().replace(/[:.]/g,"-")
-      +(type==="image"?".png":".mp4");
-
-    addGeneratedFile({type,url,name:fileName});
-    showGeneratedMedia(type,url,prompt);
-    generationStatus.textContent="Generation complete.";
-  }catch(error){
-    generationStatus.textContent="Sorry, sir. "+error.message;
-  }finally{
-    generateBtn.disabled=false;
-    generateBtn.textContent="Generate";
-  }
-});
-
-renderGeneratedFiles();
 </script>
 </body>
 </html>
