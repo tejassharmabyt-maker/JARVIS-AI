@@ -61,6 +61,7 @@ You are JARVIS.`
       reply: response.choices[0].message.content
     });
   } catch (error) {
+    console.error("FAL IMAGE ERROR:", error);
     console.error("Chat error:", error.message);
     res.status(500).json({ error: "JARVIS chat failed." });
   }
