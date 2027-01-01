@@ -1,0 +1,679 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JARVIS AI</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+
+body {
+  background: #050508;
+  color: #e0e0ff;
+  height: 100vh;
+  display: flex;
+  overflow: hidden;
+}
+
+.sidebar {
+  width: 220px;
+  background: #0a0a12;
+  border-right: 1px solid #2a1a4a;
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+}
+
+.logo {
+  text-align: center;
+  margin-bottom: 40px;
+}
+
+.logo-icon {
+  font-size: 32px;
+  color: #a855f7;
+  margin-bottom: 8px;
+}
+
+.logo-text {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #c084fc;
+}
+
+.logo-sub {
+  font-size: 11px;
+  color: #a78bfa;
+  margin-top: 4px;
+}
+
+.nav-item {
+  padding: 12px 16px;
+  border-radius: 10px;
+  margin-bottom: 6px;
+  cursor: pointer;
+  color: #a1a1aa;
+  transition: 0.2s;
+}
+
+.nav-item:hover,
+.nav-item.active {
+  background: #1e1035;
+  color: #e9d5ff;
+}
+
+.tagline {
+  margin-top: auto;
+  font-size: 11px;
+  color: #6b21a8;
+  text-align: center;
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 30px;
+}
+
+.top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #86efac;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  background: #22c55e;
+  border-radius: 50%;
+}
+
+.center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.visualizer {
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  border: 3px solid #a855f7;
+  box-shadow: 0 0 40px #7c3aed, inset 0 0 30px #4c1d95;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  margin-bottom: 16px;
+}
+
+.visualizer::before {
+  content: '';
+  position: absolute;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  border: 2px solid #c084fc;
+  opacity: 0.5;
+}
+
+.mic {
+  font-size: 46px;
+  color: #e9d5ff;
+}
+
+.listening {
+  font-size: 20px;
+  color: #c084fc;
+}
+
+.speak-now {
+  font-size: 13px;
+  color: #7c3aed;
+}
+
+.controls {
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+  background: #12081f;
+  padding: 10px 20px;
+  border-radius: 40px;
+  border: 1px solid #2e1065;
+}
+
+.ctrl-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: transparent;
+  border: none;
+  color: #a1a1aa;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.ctrl-btn.stop {
+  background: #7c3aed;
+  color: white;
+}
+
+.chat-area {
+  height: 170px;
+  background: #0c0618;
+  border: 1px solid #2e1065;
+  border-radius: 16px;
+  padding: 16px;
+  overflow-y: auto;
+  margin-top: 16px;
+}
+
+.message {
+  margin-bottom: 12px;
+  line-height: 1.45;
+}
+
+.message.jarvis {
+  color: #c084fc;
+}
+
+.message.user {
+  color: #e0e0ff;
+  text-align: right;
+}
+
+.input-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+#userInput {
+  flex: 1;
+  background: #12081f;
+  border: 1px solid #4c1d95;
+  border-radius: 12px;
+  padding: 14px 18px;
+  color: white;
+  font-size: 15px;
+  outline: none;
+}
+
+#userInput::placeholder {
+  color: #6b21a8;
+}
+
+#sendBtn {
+  background: #7c3aed;
+  border: none;
+  border-radius: 12px;
+  padding: 0 24px;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.right {
+  width: 280px;
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.panel {
+  background: #0c0618;
+  border: 1px solid #2e1065;
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.panel h3 {
+  font-size: 13px;
+  color: #a855f7;
+  margin-bottom: 12px;
+}
+
+.gauges {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.gauge {
+  text-align: center;
+}
+
+.circle {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 3px solid #4c1d95;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.info-line {
+  font-size: 13px;
+  color: #a1a1aa;
+  margin-bottom: 6px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.info-line span:last-child {
+  color: #e0e0ff;
+}
+
+.content-panel {
+  display: none;
+  padding: 30px;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.content-panel.active {
+  display: block;
+}
+
+.content-panel h2 {
+  color: #c084fc;
+  margin-bottom: 20px;
+  font-size: 22px;
+}
+
+.content-panel p,
+.content-panel li {
+  color: #d4d4d8;
+  line-height: 1.6;
+  margin-bottom: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">◆</div>
+    <div class="logo-text">JARVIS</div>
+    <div class="logo-sub">
+      Personal Assistant Of TS<br>
+      (Tejas Sharma)
+    </div>
+  </div>
+
+  <div class="nav-item active" onclick="showSection('home')">Home</div>
+  <div class="nav-item" onclick="showSection('system')">System</div>
+  <div class="nav-item" onclick="showSection('about')">About</div>
+  <div class="nav-item" onclick="showSection('settings')">Settings</div>
+
+  <div class="tagline">
+    ALWAYS READY.<br>
+    AT YOUR SERVICE.
+  </div>
+</div>
+
+<div class="main" id="mainArea">
+
+  <div id="home" class="content-panel active"
+       style="display:flex; flex-direction:column; height:100%; padding:0;">
+
+    <div class="top-bar">
+      <div class="status">
+        <div class="status-dot"></div>
+        JARVIS Online • v1.0
+      </div>
+    </div>
+
+    <div class="center">
+      <div class="visualizer">
+        <div class="mic">🎤</div>
+      </div>
+
+      <div class="listening">Listening...</div>
+      <div class="speak-now">Speak now or type below</div>
+
+      <div class="controls">
+        <button class="ctrl-btn">🔇</button>
+        <button class="ctrl-btn">⏮</button>
+        <button class="ctrl-btn stop">⏹</button>
+        <button class="ctrl-btn">⏭</button>
+        <button class="ctrl-btn">🎛</button>
+      </div>
+    </div>
+
+    <div class="chat-area" id="chat">
+      <div class="message jarvis">
+        <strong>JARVIS:</strong>
+        Good evening, sir. All systems are online. Do you require assistance?
+      </div>
+    </div>
+
+    <div class="input-row">
+      <input type="text" id="userInput"
+             placeholder="Command me, sir..."
+             autocomplete="off">
+      <button id="sendBtn">Send</button>
+    </div>
+  </div>
+
+  <div id="system" class="content-panel">
+    <h2>System Information</h2>
+    <div class="info-line"><span>Current Time</span><span id="sysTime">--:--:--</span></div>
+    <div class="info-line"><span>Language</span><span>English</span></div>
+    <div class="info-line"><span>Made On</span><span>31 December 2026</span></div>
+    <div class="info-line"><span>Version</span><span>JARVIS v1.0</span></div>
+    <div class="info-line"><span>Status</span><span style="color:#86efac">Online & Operational</span></div>
+  </div>
+
+  <div id="about" class="content-panel">
+    <h2>About JARVIS</h2>
+    <p><strong>Uses of JARVIS:</strong></p>
+    <ul style="margin-left:20px; margin-bottom:16px;">
+      <li>Personal AI assistant for daily tasks</li>
+      <li>Answering questions and providing information</li>
+      <li>System monitoring and status reports</li>
+      <li>Command-based interaction</li>
+      <li>Future expansion for productivity and control</li>
+    </ul>
+
+    <p><strong>Importance:</strong></p>
+    <p>
+      JARVIS is designed to be a reliable, intelligent assistant
+      that stays one step ahead — reducing effort, increasing
+      efficiency, and providing clear, precise assistance.
+    </p>
+  </div>
+
+  <div id="settings" class="content-panel">
+    <h2>Settings</h2>
+    <p style="color:#f87171; font-size:18px; margin-top:30px;">
+      Not accessible
+    </p>
+    <p style="color:#a1a1aa; margin-top:10px;">
+      Settings module is currently locked.
+    </p>
+  </div>
+
+</div>
+
+<div class="right">
+
+  <div class="panel">
+    <h3>● System Status</h3>
+
+    <div class="gauges">
+      <div class="gauge">
+        <div class="circle" id="cpuVal" style="border-color:#a855f7">--%</div>
+        <div style="font-size:11px">CPU</div>
+      </div>
+
+      <div class="gauge">
+        <div class="circle" id="ramVal" style="border-color:#60a5fa">--%</div>
+        <div style="font-size:11px">RAM</div>
+      </div>
+
+      <div class="gauge">
+        <div class="circle" id="gpuVal" style="border-color:#34d399">--%</div>
+        <div style="font-size:11px">GPU</div>
+      </div>
+    </div>
+
+    <div class="info-line"><span>CPU Temp</span><span id="tempVal">--°C</span></div>
+    <div class="info-line"><span>Fan Speed</span><span id="fanVal">---- RPM</span></div>
+  </div>
+
+  <div class="panel">
+    <h3>● Quick Info</h3>
+    <div class="info-line"><span>Time</span><span id="time">--:--</span></div>
+    <div class="info-line"><span>Date</span><span id="date">--</span></div>
+    <div class="info-line"><span>Status</span><span style="color:#86efac">Online</span></div>
+    <div class="info-line"><span>Network</span><span>Connected</span></div>
+  </div>
+
+</div>
+
+<script>
+
+// NAVIGATION
+function showSection(id) {
+  document.querySelectorAll('.content-panel')
+    .forEach(p => p.classList.remove('active'));
+
+  document.querySelectorAll('.nav-item')
+    .forEach(n => n.classList.remove('active'));
+
+  document.getElementById(id).classList.add('active');
+
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick') === `showSection('${id}')`) {
+      n.classList.add('active');
+    }
+  });
+}
+
+// TIME
+function updateTime() {
+  const now = new Date();
+
+  document.getElementById('time').textContent =
+    now.toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+
+  document.getElementById('sysTime').textContent =
+    now.toLocaleTimeString();
+
+  document.getElementById('date').textContent =
+    now.toLocaleDateString();
+}
+
+setInterval(updateTime, 1000);
+updateTime();
+
+// DASHBOARD DEMO STATS
+function updateStats() {
+  document.getElementById('cpuVal').textContent =
+    (18 + Math.floor(Math.random() * 25)) + '%';
+
+  document.getElementById('ramVal').textContent =
+    (32 + Math.floor(Math.random() * 20)) + '%';
+
+  document.getElementById('gpuVal').textContent =
+    Math.floor(Math.random() * 12) + '%';
+
+  document.getElementById('tempVal').textContent =
+    (45 + Math.floor(Math.random() * 8)) + '°C';
+
+  document.getElementById('fanVal').textContent =
+    (1050 + Math.floor(Math.random() * 200)) + ' RPM';
+}
+
+setInterval(updateStats, 2500);
+updateStats();
+
+// ===============================
+// JARVIS ENGLISH VOICE - 2X SPEED
+// ===============================
+
+let voices = [];
+
+function loadVoices() {
+  voices = speechSynthesis.getVoices();
+}
+
+loadVoices();
+
+speechSynthesis.onvoiceschanged = loadVoices;
+
+function speak(text) {
+  if (!window.speechSynthesis) return;
+
+  speechSynthesis.cancel();
+
+  const cleanText = String(text)
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/\|/g, " ")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/https?:\/\/\S+/g, "")
+    .replace(/[#*_~`]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!cleanText) return;
+
+  const utterance = new SpeechSynthesisUtterance(cleanText);
+
+  utterance.rate = 1.2;
+  utterance.pitch = 0.9;
+  utterance.volume = 1;
+  utterance.lang = "en-GB";
+
+  const availableVoices = speechSynthesis.getVoices();
+
+  const englishVoice =
+    availableVoices.find(v => v.lang === "en-GB") ||
+    availableVoices.find(v => v.lang === "en-US") ||
+    availableVoices.find(v => v.lang.startsWith("en"));
+
+  if (englishVoice) {
+    utterance.voice = englishVoice;
+    utterance.lang = englishVoice.lang;
+  }
+
+  speechSynthesis.speak(utterance);
+}
+
+// ===============================
+// CHAT WITH GROQ AI SERVER
+// ===============================
+
+const chat = document.getElementById("chat");
+const input = document.getElementById("userInput");
+const sendBtn = document.getElementById("sendBtn");
+
+const chatHistory = [];
+
+function addMessage(text, isJarvis = true) {
+  const div = document.createElement("div");
+
+  div.className =
+    "message " + (isJarvis ? "jarvis" : "user");
+
+  if (isJarvis) {
+    const label = document.createElement("strong");
+    label.textContent = "JARVIS: ";
+    div.appendChild(label);
+  }
+
+  div.appendChild(document.createTextNode(text));
+
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+
+  if (isJarvis) {
+    setTimeout(() => speak(text), 100);
+  }
+}
+
+async function respond() {
+  const text = input.value.trim();
+
+  if (!text || sendBtn.disabled) return;
+
+  addMessage(text, false);
+
+  input.value = "";
+
+  chatHistory.push({
+    role: "user",
+    content: text
+  });
+
+  sendBtn.disabled = true;
+  sendBtn.textContent = "Thinking...";
+
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+
+      headers: {
+        "Content-Type": "application/json"
+      },
+
+      body: JSON.stringify({
+        messages: chatHistory.slice(-20)
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.error || "AI connection failed."
+      );
+    }
+
+    chatHistory.push({
+      role: "assistant",
+      content: data.reply
+    });
+
+    addMessage(data.reply);
+
+  } catch (error) {
+    addMessage("Sorry, sir. " + error.message);
+
+  } finally {
+    sendBtn.disabled = false;
+    sendBtn.textContent = "Send";
+    input.focus();
+  }
+}
+
+sendBtn.onclick = respond;
+
+input.addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    respond();
+  }
+});
+
+// INITIAL GREETING
+window.addEventListener("load", () => {
+  setTimeout(() => {
+    speak(
+      "Good evening, sir. All systems are online. Do you require assistance?"
+    );
+  }, 1000);
+});
+
+</script>
+</body>
+</html>
