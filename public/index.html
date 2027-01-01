@@ -136,18 +136,29 @@ window.addEventListener("online",updateNetwork);window.addEventListener("offline
 let voices=[];
 function loadVoices(){voices=window.speechSynthesis?window.speechSynthesis.getVoices():[];}
 if("speechSynthesis" in window){loadVoices();speechSynthesis.addEventListener("voiceschanged",loadVoices);}
-function speak(text){
-  if(!("speechSynthesis" in window))return;
-  speechSynthesis.cancel();
-  const clean=String(text).replace(/```[\s\S]*?```/g," ").replace(/\|/g," ").replace(/\[([^\]]+)\]\([^)]+\)/g,"$1").replace(/https?:\/\/\S+/g,"").replace(/[#*_~`]/g,"").replace(/\s+/g," ").trim();
-  if(!clean)return;
-  const available=speechSynthesis.getVoices();
-  const english=available.filter(v=>/^en[-_]/i.test(v.lang));
-  const chosen=english.find(v=>/david|george|daniel|alex|mark|james|male/i.test(v.name))||english.find(v=>/en-GB/i.test(v.lang))||english.find(v=>/en-US/i.test(v.lang))||english[0];
-  const utterance=new SpeechSynthesisUtterance(clean);
-  utterance.rate=1.15;utterance.pitch=.82;utterance.volume=1;utterance.lang=chosen?chosen.lang:"en-GB";
-  if(chosen)utterance.voice=chosen;
-  speechSynthesis.speak(utterance);
+function speak(text) {
+  if (!window.speechSynthesis) return;
+
+  window.speechSynthesis.cancel();
+
+  const utterance = new SpeechSynthesisUtterance(text);
+  const voices = window.speechSynthesis.getVoices();
+
+  const maleVoice = voices.find(v =>
+    /David|George|Daniel|Alex|Mark|James/i.test(v.name) &&
+    v.lang.startsWith("en")
+  );
+
+  const fallback = voices.find(v => v.lang === "en-GB") ||
+                   voices.find(v => v.lang.startsWith("en"));
+
+  utterance.voice = maleVoice || fallback || null;
+  utterance.lang = utterance.voice?.lang || "en-GB";
+  utterance.rate = 0.95;
+  utterance.pitch = 0.85;
+  utterance.volume = 1;
+
+  window.speechSynthesis.speak(utterance);
 }
 
 // CHAT WITH EXISTING GROQ SERVER
