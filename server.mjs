@@ -5,13 +5,20 @@ import dotenv from "dotenv";
 import { fal } from "@fal-ai/client";
 
 dotenv.config();
-fal.config({
-  credentials: process.env.FAL_KEY?.trim().replace(/\s+/g, "")
-});
+
+// FAL AI CONFIGURATION
+const FAL_KEY = (process.env.FAL_KEY || "").replace(/\s/g, "");
+
+if (FAL_KEY) {
+  fal.config({ credentials: FAL_KEY });
+}
+
 const app = express();
+
 app.use(express.json({ limit: "2mb" }));
 app.use(express.static("public"));
 
+// GROQ AI CONFIGURATION
 const ai = new OpenAI({
   apiKey: process.env.GROQ_API_KEY,
   baseURL: "https://api.groq.com/openai/v1"
@@ -38,7 +45,6 @@ INTELLIGENCE:
   mathematics, geography, computers and general knowledge.
 - Explain complicated subjects simply when needed.
 - Never invent facts. Admit uncertainty when necessary.
-- Remember the conversation context provided to you.
 
 COMMUNICATION:
 - Speak natural, fluent English.
@@ -53,25 +59,29 @@ IMPORTANT:
 Your mission is to assist, entertain and impress your user.
 You are JARVIS.`
         },
-        ...req.body.messages
+        ...(Array.isArray(req.body.messages) ? req.body.messages : [])
       ]
     });
 
     res.json({
       reply: response.choices[0].message.content
     });
+
   } catch (error) {
-    console.error("FAL IMAGE ERROR:", error);
-    console.error("Chat error:", error.message);
-    res.status(500).json({ error: "JARVIS chat failed." });
+    console.error("Chat error:", error);
+    res.status(500).json({
+      error: "JARVIS chat failed."
+    });
   }
 });
 
 // IMAGE GENERATION
 app.post("/api/generate-image", async (req, res) => {
   try {
-    if (!process.env.FAL_KEY) {
-      return res.status(500).json({ error: "FAL_KEY is missing." });
+    if (!FAL_KEY) {
+      return res.status(500).json({
+        error: "FAL_KEY is missing in Render."
+      });
     }
 
     const prompt = String(req.body.prompt || "").trim();
@@ -82,19 +92,51 @@ app.post("/api/generate-image", async (req, res) => {
       });
     }
 
+    console.log("JARVIS: Starting image generation.");
+
     const result = await fal.subscribe("fal-ai/flux/schnell", {
-      input: { prompt }
+      input: {
+        prompt,
+        num_inference_steps: 4,
+        num_images: 1
+      },
+      logs: true,
+      onQueueUpdate(update) {
+        console.log("FAL QUEUE STATUS:", update.status);
+
+        if (update.status === "IN_PROGRESS") {
+          update.logs?.forEach(log => {
+            console.log("FAL:", log.message);
+          });
+        }
+      }
     });
+
+    const imageUrl = result?.data?.images?.[0]?.url;
+
+    if (!imageUrl) {
+      console.error("FAL returned no image URL.");
+      console.error("FAL result:", JSON.stringify(result?.data));
+      return res.status(500).json({
+        error: "fal.ai completed without returning an image."
+      });
+    }
+
+    console.log("JARVIS: Image generated successfully.");
 
     res.json({
       success: true,
-      imageUrl: result.data.images[0].url
+      imageUrl
     });
 
   } catch (error) {
-    console.error("Image generation error:", error.message);
+    console.error("FAL IMAGE ERROR:", error);
+    console.error("FAL ERROR MESSAGE:", error?.message);
+    console.error("FAL ERROR STATUS:", error?.status);
+    console.error("FAL ERROR BODY:", error?.body);
+
     res.status(500).json({
-      error: "Image generation failed. Check your fal.ai account and credits."
+      error: "Image generation failed. Check Render logs for the actual error."
     });
   }
 });
@@ -102,8 +144,10 @@ app.post("/api/generate-image", async (req, res) => {
 // VIDEO GENERATION
 app.post("/api/generate-video", async (req, res) => {
   try {
-    if (!process.env.FAL_KEY) {
-      return res.status(500).json({ error: "FAL_KEY is missing." });
+    if (!FAL_KEY) {
+      return res.status(500).json({
+        error: "FAL_KEY is missing in Render."
+      });
     }
 
     const prompt = String(req.body.prompt || "").trim();
@@ -127,19 +171,26 @@ app.post("/api/generate-video", async (req, res) => {
       }
     );
 
+    const videoUrl = result?.data?.video?.url;
+
+    if (!videoUrl) {
+      throw new Error("fal.ai returned no video URL.");
+    }
+
     res.json({
       success: true,
-      videoUrl: result.data.video.url
+      videoUrl
     });
 
   } catch (error) {
-    console.error("Video generation error:", error.message);
+    console.error("FAL VIDEO ERROR:", error);
     res.status(500).json({
-      error: "Video generation failed. Check your fal.ai account and credits."
+      error: "Video generation failed. Check Render logs."
     });
   }
 });
 
+// START SERVER
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
